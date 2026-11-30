@@ -1,10 +1,11 @@
-import { ApiError } from "../utils/ApiError";
-import { async_handler } from "../utils/async_handler";
-import { User } from "../models/user.model";
-import { Quiz } from "../models/quiz.model";
+import { ApiError } from "../utils/ApiError.js";
+import { ApiResponse } from "../utils/ApiResponse.js";
+import { async_handler } from "../utils/async_handler.js";
+import { User } from "../models/user.model.js";
+import { Quiz } from "../models/quiz.model.js";
 import jwt from "jsonwebtoken";
-import { QuizAttempt } from "../models/quizAttempt.model";
-import { COOKIE_NAME } from "../constant";
+import { QuizAttempt } from "../models/quizAttempt.model.js";
+import { COOKIE_NAME } from "../constant.js";
 
 const getRoundDeadline = (quiz, roundIndex, fromTime, quizExpiresAt) => {
   const round = quiz.rounds?.[roundIndex];
@@ -92,7 +93,7 @@ const startQuiz = async_handler(async (req, res) => {
     throw new ApiError(412, "No quiz ID provided");
   }
 
-  const quiz = await Quiz.findById(quizId);
+  const quiz = await Quiz.findById(quizId).select("-rounds.questions");
   if (!quiz) {
     throw new ApiError(412, "Not a valid quiz ID");
   }
@@ -183,7 +184,7 @@ const submitAnswer = async_handler(async (req, res) => {
   if (!quiz) {
     throw new ApiError(404, "Quiz not found");
   }
-  attempt.answered.some(id => id.equals(questionId));
+  attempt.answered.some((id) => id.equals(questionId));
   await syncTimersAndPushScore(attempt, quiz);
 
   if (attempt.status !== "in_progress") {
@@ -192,7 +193,7 @@ const submitAnswer = async_handler(async (req, res) => {
       `Cannot submit answer; attempt is ${attempt.status}`,
     );
   }
-  
+
   await attempt.save();
   const currentRound = quiz.rounds[attempt.currentRoundIndex];
   const question = currentRound?.questions.id(questionId);
@@ -232,6 +233,49 @@ const submitAnswer = async_handler(async (req, res) => {
   });
 });
 
+const endSession = async_handler(async (req, res) => {
+  const { attemptId } = req.attemptId;
+
+  const attempt = await QuizAttempt.findOne({
+    _id: attemptId,
+    userId: req.user._id,
+  });
+
+  if (!attempt) {
+    throw new ApiError(404, "Quiz attempt not found");
+  }
+
+  if (attempt.status !== "in_progress") {
+    throw new ApiError(400, `Attempt is already ${attempt.status}`);
+  }
+
+  // Update attempt
+  attempt.status = "completed";
+  attempt.finalizeReason = "user_submitted";
+  attempt.finalizedAt = new Date();
+
+  // Update user's highest score
+  const user = await User.findById(attempt.userId);
+
+  if (user) {
+    user.highestScore = Math.max(user.highestScore ?? 0, attempt.score);
+
+    await user.save({ validateBeforeSave: false });
+  }
+
+  await attempt.save();
+
+  const options = {
+    httpOnly: true,
+    secure: true,
+  };
+
+  return res
+    .status(200)
+    .clearCookie(COOKIE_NAME, options)
+    .json(new ApiResponse(200, "Session completed successfully"));
+});
+
 const sanitizeQuestionsForClient = (questions = []) =>
   questions.map((q) => ({
     _id: q._id,
@@ -262,7 +306,15 @@ const getCurrentRoundQuestions = async_handler(async (req, res) => {
   await syncTimersAndPushScore(attempt, quiz);
 
   if (attempt.status !== "in_progress") {
-    throw new ApiError(400, `Attempt is ${attempt.status}`);
+    const options = {
+      httpOnly: true,
+      secure: true,
+    };
+
+    return res
+      .status(200)
+      .clearCookie(COOKIE_NAME, options)
+      .json(new ApiResponse(200,  `Attempt is ${attempt.status}`));
   }
 
   const currentRound = quiz.rounds[attempt.currentRoundIndex];
@@ -285,4 +337,4 @@ const getCurrentRoundQuestions = async_handler(async (req, res) => {
   });
 });
 
-export { startQuiz, submitAnswer, getCurrentRoundQuestions };
+export { startQuiz, submitAnswer, getCurrentRoundQuestions, endSession };

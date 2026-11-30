@@ -21,6 +21,7 @@ export const verifyJWT = async_handler(async (req, res, next) => {
       throw new ApiError(402, "Credientials is incorrect");
     }
     req.user = user;
+    console.log("verified");
     next();
   } catch (error) {
     console.error("verifyJWT error:", error);
