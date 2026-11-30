@@ -19,7 +19,7 @@ const generateRefreshToken = async (userId) => {
 };
 
 const registerUser = async_handler(async (req, res) => {
-  const { userName, email, password, Rrole } = req.body;
+  const { userName, email, password, role } = req.body;
 
   if (!userName?.trim() || !email?.trim() || !password?.trim()) {
     throw new ApiError(400, "All fields are required");
@@ -30,7 +30,6 @@ const registerUser = async_handler(async (req, res) => {
   if (existedUser) {
     throw new ApiError(400, "username or email already exists");
   }
-  const role = Rrole?.trim() || "User";
   const user = await User.create({
     userName,
     email,
