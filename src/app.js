@@ -24,4 +24,7 @@ app.use("/api/v1/quizzes", quizRouter);
 import sessionRouter from "./routes/session.routes.js";
 app.use("/api/v1/session", sessionRouter);
 
+import rankingRouter from "./routes/ranking.routes.js";
+app.use("/api/v1/ranking",rankingRouter);
+
 export { app };
