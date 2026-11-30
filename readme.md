@@ -79,7 +79,7 @@ src/
 │   ├── quizzes.routes.ts
 │   ├── sessions.routes.ts
 │   ├── leaderboards.routes.ts
-│   └── admin.routes.ts
+│   └── admin.routes.ts 
 ├── controllers/
 ├── services/
 │   ├── session.service.ts

@@ -25,6 +25,12 @@ const userSchema = new Schema(
     refreshToken: {
       type: String,
     },
+    role:{
+      type:String,
+      enum:['Admin','User'],
+      default:'User',
+      required:true
+    }
   },
   {
     timestamps: true,

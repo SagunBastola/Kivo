@@ -19,7 +19,7 @@ const generateRefreshToken = async (userId) => {
 };
 
 const registerUser = async_handler(async (req, res) => {
-  const { userName, email, password } = req.body;
+  const { userName, email, password, Rrole } = req.body;
 
   if (!userName?.trim() || !email?.trim() || !password?.trim()) {
     throw new ApiError(400, "All fields are required");
@@ -30,11 +30,12 @@ const registerUser = async_handler(async (req, res) => {
   if (existedUser) {
     throw new ApiError(400, "username or email already exists");
   }
-
+  const role = Rrole?.trim() || "User";
   const user = await User.create({
     userName,
     email,
     password,
+    role
   });
   const createdUser = await User.findById(user._id).select(
     "-password -refreshToken",
@@ -51,11 +52,12 @@ const registerUser = async_handler(async (req, res) => {
 
 const loginUser = async_handler(async (req, res) => {
   const { email, password } = req.body;
-
+  
   if (!email?.trim() || !password?.trim()) {
     throw new ApiError(404, "All fields as required");
   }
-  const user = await User.findOne({ email });
+  const user = await User.findOne({ email:email.trim().toLowerCase() });
+  console.log(user);
   if (!(await user.isPasswordCorrect(password))) {
     throw new ApiError(402, "Incorrect Credientials");
   }
@@ -65,7 +67,7 @@ const loginUser = async_handler(async (req, res) => {
   );
 
   const refreshToken = await generateRefreshToken(user._id);
-  console.log("loginUser this this");
+  console.log(loggedInUser?.role);
   const options = {
     httpOnly: true,
     secure: true,
