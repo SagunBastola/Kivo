@@ -18,6 +18,11 @@ app.use(cookieParser())
 import userRouter from "./routes/user.routes.js";
 app.use("/api/v1/users",userRouter);
 
-import quizRouter from "./routes/quiz.routes.js"
+import quizRouter from "./routes/quiz.routes.js";
 app.use("/api/v1/quizzes",quizRouter);
+
+
+import sessionRouter from "./routes/session.routes.js";
+app.use("/api/v1/session",sessionRouter);
+
 export {app}
