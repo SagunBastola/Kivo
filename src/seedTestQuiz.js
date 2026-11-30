@@ -1,5 +1,5 @@
 import dotenv from "dotenv";
-dotenv.config({path : "./.env"});
+dotenv.config({ path: "./.env" });
 import mongoose from "mongoose";
 import { Quiz } from "./models/quiz.model.js";
 import { DB_NAME } from "./constant.js";
@@ -68,13 +68,15 @@ async function resetAndSeed() {
   }
 
   try {
-    await mongoose.connect(process.env.MONGODB_URI,{dbName : DB_NAME,});
+    await mongoose.connect(process.env.MONGODB_URI, { dbName: DB_NAME });
 
     // 1. Remove previous test quiz data cleanly
     const deleted = await Quiz.deleteMany({
       quizName: { $regex: /^\[TEST\]/ },
     });
-    console.log(`Cleared ${deleted.deletedCount} previous test quiz document(s).`);
+    console.log(
+      `Cleared ${deleted.deletedCount} previous test quiz document(s).`,
+    );
 
     // 2. Insert fresh test data with schema validation enabled
     const createdQuiz = await Quiz.create(buildSeedData());

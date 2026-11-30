@@ -27,7 +27,7 @@ const roundsSchema = new Schema(
     roundName: {
       type: String,
       required: true,
-      unique:true
+      unique: true,
     },
     questions: [questionSchema],
   },

@@ -1,6 +1,6 @@
 import mongoose, { Schema } from "mongoose";
-import bcrypt from "bcrypt"
-import jwt from "jsonwebtoken"
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 const userSchema = new Schema(
   {
     userName: {
@@ -16,7 +16,7 @@ const userSchema = new Schema(
     highestScore: {
       type: Number,
       required: false,
-      default:0
+      default: 0,
     },
     password: {
       type: String,
@@ -30,35 +30,27 @@ const userSchema = new Schema(
     timestamps: true,
   },
 );
-userSchema.pre("save",async function()
-{
-    if(!this.isModified("password") )
+userSchema.pre("save", async function () {
+  if (!this.isModified("password")) {
+    return;
+  }
+  this.password = await bcrypt.hash(this.password, 10);
+});
+
+userSchema.methods.isPasswordCorrect = async function (password) {
+  return await bcrypt.compare(password, this.password);
+};
+
+userSchema.methods.generateRefreshToken = async function () {
+  return jwt.sign(
     {
-        return;
-    }
-    this.password=await bcrypt.hash(this.password,10);
-})
-
-
-
-userSchema.methods.isPasswordCorrect=async function(password)
-{
-    return await bcrypt.compare(password,this.password);
+      _id: this._id,
+    },
+    process.env.REFRESH_TOKEN_SECRET,
+    {
+      expiresIn: process.env.REFRESH_TOKEN_EXPIRY,
+    },
+  );
 };
 
-
-userSchema.methods.generateRefreshToken= async function()
-{
-    return jwt.sign(
-        {
-            _id: this._id,
-        },
-        process.env.REFRESH_TOKEN_SECRET,
-        {
-            expiresIn : process.env.REFRESH_TOKEN_EXPIRY,
-        }
-    );
-};
-
-
-export const User = mongoose.model("User",userSchema);
+export const User = mongoose.model("User", userSchema);

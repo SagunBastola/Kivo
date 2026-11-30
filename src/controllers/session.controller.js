@@ -309,7 +309,7 @@ const getCurrentRoundQuestions = async_handler(async (req, res) => {
     return res
       .status(200)
       .clearCookie(COOKIE_NAME, options)
-      .json(new ApiResponse(200,  `Attempt is ${attempt.status}`));
+      .json(new ApiResponse(200, `Attempt is ${attempt.status}`));
   }
 
   const currentRound = quiz.rounds[attempt.currentRoundIndex];

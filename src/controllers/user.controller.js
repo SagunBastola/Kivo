@@ -103,47 +103,52 @@ const logoutUser = async_handler(async (req, res) => {
 const changePassword = async_handler(async (req, res) => {
   const { updatePassword } = req.body;
   const user = await User.findById(req?.user?._id);
-  if(!updatePassword?.trim())
-  {
-    throw new ApiError(405,"No password to entered");
+  if (!updatePassword?.trim()) {
+    throw new ApiError(405, "No password to entered");
   }
   user.password = updatePassword;
   await user.save();
-  const updateUser=await User.findById(req?.user?.id).select('-password -refreshToken');
+  const updateUser = await User.findById(req?.user?.id).select(
+    "-password -refreshToken",
+  );
   res
     .status(200)
     .json(new ApiResponse(200, updateUser, "Password changes sucessfully"));
 });
 
 const currentProfile = async_handler(async (req, res) => {
-  const user = await User.findById(req?.user?._id).select('-password -refreshToken');
-  res
-    .status(200)
-    .json(new ApiResponse(200, user));
-
+  const user = await User.findById(req?.user?._id).select(
+    "-password -refreshToken",
+  );
+  res.status(200).json(new ApiResponse(200, user));
 });
 
-const updateUser = async_handler(async(req,res)=>
-{
-  const user=await User.findById(req?.user?._id);
-  const {userName}=req.body;
-  if(!userName?.trim)
-  {
-    throw new ApiError(405,"No userName given");
+const updateUser = async_handler(async (req, res) => {
+  const user = await User.findById(req?.user?._id);
+  const { userName } = req.body;
+  if (!userName?.trim) {
+    throw new ApiError(405, "No userName given");
   }
-  const existedUser=await User.findOne({userName});
-  if(existedUser)
-  {
-    throw new ApiError(406,"UserName already exists");
+  const existedUser = await User.findOne({ userName });
+  if (existedUser) {
+    throw new ApiError(406, "UserName already exists");
   }
-  user.userName=userName;
-  await user.save({validateBeforeSave:false});
-  const updatedUser=await User.findById(req?.user?._id).select('-password -refreshToken');
+  user.userName = userName;
+  await user.save({ validateBeforeSave: false });
+  const updatedUser = await User.findById(req?.user?._id).select(
+    "-password -refreshToken",
+  );
 
   res
     .status(200)
-    .json(new ApiResponse(200, updatedUser,"UserName updated sucessfully"));
+    .json(new ApiResponse(200, updatedUser, "UserName updated sucessfully"));
+});
 
-})
-
-export { registerUser, loginUser, logoutUser, changePassword, currentProfile,updateUser };
+export {
+  registerUser,
+  loginUser,
+  logoutUser,
+  changePassword,
+  currentProfile,
+  updateUser,
+};
