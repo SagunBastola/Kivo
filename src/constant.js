@@ -1,3 +1,3 @@
 const DB_NAME = "KIVO";
-
-export {DB_NAME}
+const COOKIE_NAME="quizSession";
+export {DB_NAME,COOKIE_NAME}

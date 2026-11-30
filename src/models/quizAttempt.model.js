@@ -1,6 +1,5 @@
 import mongoose, { Schema } from "mongoose";
 
-
 const quizAttemptSchema = new mongoose.Schema(
   {
     userId: {
@@ -15,6 +14,11 @@ const quizAttemptSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    answered: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+      },
+    ],
     status: {
       type: String,
       enum: ["in_progress", "completed", "expired", "abandoned"],
@@ -22,11 +26,11 @@ const quizAttemptSchema = new mongoose.Schema(
       index: true,
     },
     startedAt: {
-      type: Number, 
+      type: Number,
       required: true,
     },
     quizExpiresAt: {
-      type: Number, 
+      type: Number,
       required: true,
       index: true,
     },
@@ -35,11 +39,11 @@ const quizAttemptSchema = new mongoose.Schema(
       default: 0,
     },
     roundStartedAt: {
-      type: Number, 
+      type: Number,
       required: true,
     },
     roundExpiresAt: {
-      type: Number, 
+      type: Number,
       required: true,
       index: true,
     },
@@ -47,21 +51,18 @@ const quizAttemptSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
-    scorePushedAt: {
-      type: Date,
-      default: null,
-    },
-    finalizedAt: {
-      type: Date,
-      default: null,
-    },
     finalizeReason: {
       type: String,
-      enum: [null, "user_submitted", "all_rounds_finished", "quiz_time_expired"],
+      enum: [
+        null,
+        "user_submitted",
+        "all_rounds_finished",
+        "quiz_time_expired",
+      ],
       default: null,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 export const QuizAttempt = mongoose.model("QuizAttempt", quizAttemptSchema);
