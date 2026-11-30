@@ -244,11 +244,6 @@ const endSession = async_handler(async (req, res) => {
   if (!attempt) {
     throw new ApiError(404, "Quiz attempt not found");
   }
-
-  if (attempt.status !== "in_progress") {
-    throw new ApiError(400, `Attempt is already ${attempt.status}`);
-  }
-
   // Update attempt
   attempt.status = "completed";
   attempt.finalizeReason = "user_submitted";
