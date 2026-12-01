@@ -8,7 +8,7 @@ const generateRefreshToken = async (userId) => {
     if (!user) {
       throw new ApiError(500, "User not feeded");
     }
-    const refreshToken = user.generateRefreshToken();
+    const refreshToken = await user.generateRefreshToken();
     user.refreshToken = refreshToken;
 
     const saveUser = await user.save({ validateBeforeSave: false });
