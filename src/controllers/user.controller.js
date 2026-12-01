@@ -57,7 +57,7 @@ const loginUser = async_handler(async (req, res) => {
   }
   const user = await User.findOne({ email:email.trim().toLowerCase() });
   console.log(user);
-  if (!(await user.isPasswordCorrect(password))) {
+  if ((!user) || !(await user.isPasswordCorrect(password))) {
     throw new ApiError(402, "Incorrect Credientials");
   }
 
@@ -69,7 +69,7 @@ const loginUser = async_handler(async (req, res) => {
   console.log(loggedInUser?.role);
   const options = {
     httpOnly: true,
-    secure: true,
+    secure: process.env.NODE_ENV === "production"
   };
   return res
     .status(200)
@@ -93,7 +93,7 @@ const logoutUser = async_handler(async (req, res) => {
   );
   const options = {
     httpOnly: true,
-    secure: true,
+    secure: process.env.NODE_ENV === "production",
   };
   res
     .status(200)

@@ -1,91 +1,125 @@
-# Quiz App Backend API
+# Quiz App
 
-REST API backend specification for a multi-round quiz application with server-authoritative gameplay sessions, streak/point scoring, and real-time or asynchronous ranking and leaderboard updates.
+A timed, multi-round quiz app. Users register, pick a quiz, and answer questions round by round while the server tracks the clock and the score. Admins create quizzes, rounds and questions. A leaderboard ranks players by their highest score.
 
-- **Base URL:** `/api/v1`
-- **HTTP Conventions:** `POST` for actions and creations, `GET` for reads, `PATCH`/`PUT` for updates, `DELETE` for removals.
+- **Backend:** Node.js, Express 5, MongoDB (Mongoose), JWT in httpOnly cookies
+- **Frontend:** single-file vanilla JS app in `client/index.html`
 
----
+## How a quiz works
 
-## Architecture & Integrity Principles
+1. The player logs in. The server sets an httpOnly `refreshToken` cookie.
+2. `GET /sessions/start/:quizId` creates a `QuizAttempt` and sets a signed session cookie. The quiz has an overall time limit and each round has its own.
+3. The player fetches the current round's questions (answers are never sent), then submits one answer per question.
+4. The server checks the answer, adds the points and returns the new score. When a round's timer runs out, the next round opens automatically on the next request.
+5. `GET /sessions/end-session` (or running out of time or rounds) finalizes the attempt and updates the user's `highestScore`.
 
-- **Never trust client scores:** The server validates answers, checks response timestamps against round timers, computes points, streak bonuses, and rank deltas, and returns authoritative state from `POST /sessions/:sessionId/answers` and `POST /sessions/:sessionId/complete`.
-- **No answer leakage during discovery:** Quiz and round discovery endpoints expose metadata, rules, and round structure without leaking answer keys or point solutions prior to gameplay.
-- **Idempotency:** Answer submissions enforce idempotency via an `Idempotency-Key` / `idempotencyKey` or `(sessionId, questionId)` uniqueness check so network retries never double-count points or advance state twice.
-- **Atomic rank updates:** Completing a round (`POST /sessions/:sessionId/complete`) locks the session score and updates user XP/rating and leaderboard standings within a single database transaction (or via a deduplicated event/queue consumer).
+## Setup
 
----
+```bash
+npm install
+cp _env .env        # then fill in the values below
+npm run dev
+```
 
-## API Endpoint Reference
+### Environment variables
 
-### 1. Authentication & User Profile
+| Variable | Purpose |
+| :--- | :--- |
+| `PORT` | Port the server listens on |
+| `MONGODB_URI` | MongoDB connection string |
+| `REFRESH_TOKEN_SECRET` | Signs the login token |
+| `REFRESH_TOKEN_EXPIRY` | Login token lifetime, e.g. `7d` |
+| `SESSION_TOKEN_SECRET` | Signs the quiz session token |
+| `NODE_ENV` | Set to `production` to mark cookies `secure` |
 
-| Method | Endpoint | Description |
+`src/constant.js` must export `DB_NAME` and `COOKIE_NAME`. `COOKIE_NAME` must be `quizSession`, because `session.middleware.js` reads that exact cookie name.
+
+### Running the frontend
+
+Easiest: let Express serve it, so cookies and API share one origin.
+
+```js
+// in app.js
+app.use(express.static("client"));
+```
+
+Open `http://localhost:<PORT>/`. If you host the frontend elsewhere, set `API_BASE` at the top of `client/index.html` and enable CORS with credentials:
+
+```js
+app.use(cors({ origin: "http://your-frontend-origin", credentials: true }));
+```
+
+## API reference
+
+Base path assumed: `/api/v1`. Check the `app.use(...)` lines in your `app.js` and adjust `API_BASE` in the frontend if yours differ.
+
+Responses use `{ statusCode, data, message }`. Cookie auth is required wherever "Auth" is marked.
+
+### Users — `/users`
+
+| Method | Path | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| POST | `/register` | – | Body: `userName`, `email`, `password` |
+| POST | `/login` | – | Body: `email`, `password`. Sets the `refreshToken` cookie |
+| GET | `/logout` | Yes | Clears the cookie |
+| GET | `/currentUser` | Yes | Current profile, including `highestScore` |
+| POST | `/changePassword` | Yes | Body: `updatePassword` |
+| PATCH | `/updateUser` | Yes | Body: `userName` |
+
+### Quizzes — `/quizzes`
+
+| Method | Path | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/v1/auth/register` | Create a new user account and initialize starting rank/rating. |
-| `POST` | `/api/v1/auth/login` | Authenticate user credentials and issue access and refresh tokens. |
-| `POST` | `/api/v1/auth/refresh` | Rotate or refresh an expired access token. |
-| `GET` | `/api/v1/users/me` | Fetch the current authenticated user's profile, stats, current rank, and rating/XP. |
-| `GET` | `/api/v1/users/:userId/stats` | View public player stats, win/completion rate, and rank history. |
+| GET | `/listQuizzes?category=&difficulty=&page=&limit=` | List quizzes without rounds |
+| GET | `/listQuizzesRounds/:quizId` | Quiz with its rounds, without questions |
+| GET | `/listQuizzesRoundsQuestion/:quizId/round?roundName=` | Questions for a round, without answer keys |
 
-### 2. Quizzes & Rounds Discovery
+### Sessions — `/sessions`
 
-| Method | Endpoint | Description |
+| Method | Path | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| GET | `/start/:quizId` | Yes | Start an attempt and set the session cookie |
+| GET | `/current-round` | Yes + session | Questions for the active round and the deadlines |
+| POST | `/submit-answer` | Yes + session | Body: `questionId`, `selectedOptionId`. Returns `isCorrect`, `pointsEarned`, `currentScore` |
+| GET | `/end-session` | Yes + session | Finish the attempt and update `highestScore` |
+
+### Leaderboard — `/leaderboard`
+
+| Method | Path | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/v1/quizzes` | List available quizzes with filters for category, difficulty, or round type. |
-| `GET` | `/api/v1/quizzes/:quizId` | Fetch quiz metadata and round structure without leaking correct answers. |
-| `GET` | `/api/v1/quizzes/:quizId/rounds` | List rounds inside a quiz (e.g., Warm-up, Rapid Fire, Sudden Death). |
+| GET | `/` | All users sorted by `highestScore`, descending |
 
-### 3. Playing a Quiz Round (Session & Gameplay)
+### Admin — `/admin` (role must be `Admin`)
 
-Server-side session tracking prevents replay tampering, duplicate answer submissions, and timer manipulation.
-
-| Method | Endpoint | Description |
+| Method | Path | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/v1/rounds/:roundId/sessions` | Start a new round attempt; returns `sessionId`, round rules/timer, and initial question(s). |
-| `GET` | `/api/v1/sessions/:sessionId` | Resume or inspect an active round session (remaining time, question index, current score). |
-| `POST` | `/api/v1/sessions/:sessionId/answers` | Submit an answer for a question; server validates answer and timestamp, calculates points/streak bonus, and returns feedback or next question. |
-| `POST` | `/api/v1/sessions/:sessionId/complete` | Complete and submit the round; locks final round score, awards XP/points, and triggers ranking recalculation. |
-| `POST` | `/api/v1/sessions/:sessionId/abandon` | Cancel or forfeit an in-progress round session. |
+| POST | `/` | Create a quiz: `quizName`, `category`, `difficulty`, `durationSec` |
+| POST | `/:quizId/rounds` | Add a round: `roundName`, `durationSec` |
+| POST | `/:quizId/rounds/:roundId/questions` | Add a question: `questionText`, `options[{ text, isCorrect }]`, `points` |
 
-### 4. Ranking & Leaderboard
+Categories: Science, Literature, Sports, History, Geography, Others. Difficulties: Easy, Medium, Hard.
 
-Supports global, quiz-scoped, and round-scoped standings across XP, Elo, or seasonal points, along with user-relative rank views and recalculation hooks.
-
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/v1/leaderboards/global` | Fetch global player rankings with pagination (`limit`, `offset`) and time windows (`daily`, `weekly`, `all-time`). |
-| `GET` | `/api/v1/leaderboards/quizzes/:quizId` | Fetch rankings specific to a quiz (or round-specific via `/api/v1/leaderboards/rounds/:roundId`). |
-| `GET` | `/api/v1/rankings/me` | Fetch the logged-in user's current rank position, nearby rivals, and recent rank delta (e.g., `+12` or `-3`). |
-| `POST` | `/api/v1/rankings/recalculate` | Internal, admin, cron, or post-round hook to recompute or sync leaderboard standings and tiers after asynchronous score or Elo updates. |
-
-### 5. Admin / Content Management (Optional)
-
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/v1/quizzes` | Create a new quiz. |
-| `POST` | `/api/v1/quizzes/:quizId/rounds` | Add a round to an existing quiz. |
-| `POST` | `/api/v1/rounds/:roundId/questions` | Add questions, answer options, point weights, and answer keys to a round. |
-
----
-
-## Suggested Project Layout
+## Project layout
 
 ```text
 src/
-├── routes/
-│   ├── auth.routes.ts
-│   ├── users.routes.ts
-│   ├── quizzes.routes.ts
-│   ├── sessions.routes.ts
-│   ├── leaderboards.routes.ts
-│   └── admin.routes.ts 
-├── controllers/
-├── services/
-│   ├── session.service.ts
-│   ├── scoring.service.ts
-│   └── ranking.service.ts
-├── middleware/
-│   ├── auth.middleware.ts
-│   └── idempotency.middleware.ts
-└── models/
+├── controllers/   admin, quiz, ranking, session, user
+├── middlewares/   auth, adminauth, session
+├── models/        quiz, quizAttempt, user
+├── routes/        admin, quiz, ranking, session, user
+├── db/index.js
+└── index.js
+client/
+└── index.html
+```
+
+## Known issues to fix before deploying
+
+These come from the code review and affect correctness or security:
+
+- Registration accepts `role` from the request body, so anyone can create an admin.
+- `generateRefreshToken` in the user model is `async`, so a Promise is saved as the token.
+- The session token's `expiresIn` mixes milliseconds and seconds.
+- A question can be answered repeatedly; the `answered` check in `submitAnswer` is never enforced.
+- The refresh token is used as the access token and is not checked against the stored value.
+- `console.log(user)` in login prints the password hash.
