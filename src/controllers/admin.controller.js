@@ -31,6 +31,7 @@ const createQuiz = async_handler(async (req, res) => {
     .json(new ApiResponse(200, createQuiz, "Quiz has been created"));
 });
 
+
 const addRound = async_handler(async (req, res) => {
   const quizId = req.params.quizId;
   const { roundName, questions,durationSec } = req.body;
@@ -94,4 +95,4 @@ const addQuestion = async_handler(async (req, res) => {
     .status(201)
     .json(new ApiResponse(201, addedQuestion, "Question added successfully"));
 });
-export { createQuiz, addRound, addQuestion };
+export { createQuiz, addRound, addQuestion};

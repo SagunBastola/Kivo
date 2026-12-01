@@ -42,7 +42,6 @@ const pushFinalScore = async (attempt, finalStatus) => {
   }
 
   await attempt.save();
-
   return attempt;
 };
 const syncTimersAndPushScore = async (attempt, quiz) => {
@@ -332,4 +331,9 @@ const getCurrentRoundQuestions = async_handler(async (req, res) => {
   });
 });
 
-export { startQuiz, submitAnswer, getCurrentRoundQuestions, endSession };
+export {
+  startQuiz,
+  submitAnswer,
+  getCurrentRoundQuestions,
+  endSession,
+};
