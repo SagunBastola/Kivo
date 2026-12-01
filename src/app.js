@@ -27,4 +27,7 @@ app.use("/api/v1/session", sessionRouter);
 import rankingRouter from "./routes/ranking.routes.js";
 app.use("/api/v1/ranking",rankingRouter);
 
+import adminRouter from "./routes/admin.routes.js";
+app.use("/api/v1/admin",adminRouter);
+
 export { app };

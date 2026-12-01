@@ -10,7 +10,7 @@ const optionSchema = new Schema({
     default: false,
   },
 });
-
+    
 const questionSchema = new Schema({
   questionText: {
     type: String,
