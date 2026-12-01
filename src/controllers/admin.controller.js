@@ -4,7 +4,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 
 const createQuiz = async_handler(async (req, res) => {
-  const { quizName, category, difficulty, rounds } = req.body;
+  const { quizName, category, difficulty, rounds, durationSec } = req.body;
   if (!quizName?.trim() || !category?.trim() || !difficulty?.trim()) {
     throw ApiError(405, "Can't be kept Empty");
   }
@@ -19,6 +19,7 @@ const createQuiz = async_handler(async (req, res) => {
     category,
     difficulty,
     rounds: Array.isArray(rounds) ? rounds : [],
+    durationSec
   });
   const createQuiz = await Quiz.findById(quiz._id);
   if (!createQuiz) {
@@ -32,7 +33,7 @@ const createQuiz = async_handler(async (req, res) => {
 
 const addRound = async_handler(async (req, res) => {
   const quizId = req.params.quizId;
-  const { roundName, questions } = req.body;
+  const { roundName, questions,durationSec } = req.body;
   const quiz = await Quiz.findById(quizId);
   if (!quiz) {
     throw new ApiError(404, "No quiz");
@@ -47,6 +48,7 @@ const addRound = async_handler(async (req, res) => {
   quiz.rounds.push({
     roundName: roundName1,
     questions: Array.isArray(questions) ? questions : [],
+    durationSec: durationSec
   });
 
   await quiz.save();
@@ -62,8 +64,10 @@ const addRound = async_handler(async (req, res) => {
 
 const newQuestion=(body)=>
 {
+    const question={};
     question.questionText=body.questionText;
-    question.options=Array.isArray(body.options) ? rounds : [];
+    question.options=Array.isArray(body.options) ? body.options : [];
+    question.points=body?.points || 1;
     return question;
 }
 const addQuestion = async_handler(async (req, res) => {

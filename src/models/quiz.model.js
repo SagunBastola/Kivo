@@ -10,7 +10,7 @@ const optionSchema = new Schema({
     default: false,
   },
 });
-    
+
 const questionSchema = new Schema({
   questionText: {
     type: String,
@@ -30,6 +30,10 @@ const roundsSchema = new Schema(
       unique: true,
     },
     questions: [questionSchema],
+    durationSec :
+    {
+      type: Number
+    }
   },
   {
     timestamps: true,
@@ -62,6 +66,10 @@ const quizSchema = new Schema(
       default: "Medium",
     },
     rounds: [roundsSchema],
+    durationSec:
+    {
+      type:Number
+    }
   },
   {
     timestamps: true,

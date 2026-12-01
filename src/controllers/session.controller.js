@@ -29,7 +29,7 @@ const signSessionToken = async (payload) => {
 };
 
 const pushFinalScore = async (attempt, finalStatus) => {
-  if (attempt.status != "in_progress") {
+  if (attempt.status !== "in_progress") {
     return attempt;
   }
 
